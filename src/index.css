@@ -1,0 +1,237 @@
+@import "tailwindcss";
+@import "lenis/dist/lenis.css";
+
+/* Theme tokens: light "greenhouse" by default, deep forest with [data-theme="dark"].
+   --violet / --cyan keep their old names (used across components) but now hold the
+   primary forest green and the secondary fresh/teal green. */
+:root {
+  --bg: #f1f6f0;
+  --surface: #ffffff;
+  --line: rgba(22, 60, 38, 0.12);
+  --ink: #0f2a1c;
+  --fg: #2b4234;
+  --muted: #476052;
+  --subtle: #5a7264;
+  --violet: #1f7a4a;
+  --cyan: #0f8a72;
+  --glass-top: rgba(255, 255, 255, 0.80);
+  --glass-bottom: rgba(255, 255, 255, 0.50);
+  --glass-sheen: rgba(255, 255, 255, 0.65);
+  --glass-rim-hi: rgba(255, 255, 255, 1);
+  --glass-rim-lo: rgba(22, 60, 38, 0.08);
+  --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -12px 24px -18px rgba(30, 80, 50, 0.16);
+  --glass-shadow: 0 16px 32px -20px rgba(25, 70, 45, 0.32), 0 2px 6px -2px rgba(25, 70, 45, 0.10);
+  --well: rgba(22, 60, 38, 0.05);
+  --well-inner: inset 0 2px 6px rgba(22, 60, 38, 0.09), inset 0 -1px 0 rgba(255, 255, 255, 0.9);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #07140d;
+  --surface: #0d2016;
+  --line: rgba(190, 255, 215, 0.10);
+  --ink: #f2fbf5;
+  --fg: #cfe0d5;
+  --muted: #9fb8a8;
+  --subtle: #87a091;
+  --violet: #4ade80;
+  --cyan: #a3e635;
+  --glass-top: rgba(220, 255, 230, 0.085);
+  --glass-bottom: rgba(220, 255, 230, 0.025);
+  --glass-sheen: rgba(220, 255, 230, 0.07);
+  --glass-rim-hi: rgba(220, 255, 230, 0.30);
+  --glass-rim-lo: rgba(220, 255, 230, 0.05);
+  --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.10), inset 0 -14px 28px -18px rgba(0, 0, 0, 0.75);
+  --glass-shadow: 0 18px 36px -22px rgba(0, 0, 0, 0.9), 0 2px 6px -2px rgba(0, 0, 0, 0.45);
+  --well: rgba(0, 0, 0, 0.30);
+  --well-inner: inset 0 2px 8px rgba(0, 0, 0, 0.5), inset 0 -1px 0 rgba(255, 255, 255, 0.07);
+  color-scheme: dark;
+}
+
+/* Tailwind `dark:` follows the site's theme toggle, not the OS setting. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-violet: var(--violet);
+  --color-cyan: var(--cyan);
+}
+
+html {
+  scroll-padding-top: 6rem;
+}
+
+body {
+  @apply bg-bg text-fg font-sans antialiased;
+}
+
+h1, h2, h3, h4 {
+  @apply font-display text-ink;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--violet) 40%, transparent);
+}
+
+/* Visible keyboard focus everywhere (mouse clicks don't trigger it). */
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+  border-radius: 9999px;
+}
+a:focus-visible, button:focus-visible { border-radius: 9999px; }
+input:focus-visible, textarea:focus-visible { outline: none; }
+
+/* Page backdrop: soft green colour pools the glass can refract. */
+@utility site-bg {
+  background:
+    radial-gradient(900px 520px at 50% -8%, color-mix(in oklab, var(--violet) 16%, transparent), transparent 70%),
+    radial-gradient(700px 500px at 100% 40%, color-mix(in oklab, var(--cyan) 10%, transparent), transparent 70%),
+    var(--bg);
+}
+
+@utility gradient-text {
+  @apply bg-gradient-to-r from-violet to-cyan bg-clip-text text-transparent;
+}
+
+/* ---------- liquid glass ---------- */
+/* Frosted translucent body + specular sheen + bright top rim (masked ::before). */
+@utility glass {
+  background:
+    radial-gradient(120% 90% at 12% -10%, var(--glass-sheen), transparent 55%),
+    linear-gradient(180deg, var(--glass-top), var(--glass-bottom));
+  box-shadow: var(--glass-inner), var(--glass-shadow);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(160deg, var(--glass-rim-hi), var(--glass-rim-lo) 32%, var(--glass-rim-lo) 68%,
+      color-mix(in oklab, var(--glass-rim-hi) 45%, transparent));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+}
+
+/* Live backdrop blur, only for glass that floats over moving content (navbar, toast, dialogs).
+   Static cards skip it: the frosted fill reads the same and keeps scrolling at 60fps. */
+@utility glass-blur {
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+
+/* Recessed well (inputs, tags, segmented tracks). */
+@utility well {
+  background: var(--well);
+  box-shadow: var(--well-inner);
+}
+
+/* Glass with a violet→cyan rim, for highlighted panels. */
+@utility gradient-border {
+  @apply glass relative;
+  &::before {
+    background: linear-gradient(135deg, color-mix(in oklab, var(--violet) 85%, transparent),
+      var(--glass-rim-lo) 40%, var(--glass-rim-lo) 60%, color-mix(in oklab, var(--cyan) 75%, transparent));
+  }
+}
+
+@utility card {
+  @apply glass relative rounded-3xl p-6;
+}
+
+@utility chip {
+  @apply glass relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm text-fg transition-transform duration-200 hover:-translate-y-0.5 hover:text-ink;
+}
+
+@utility btn {
+  @apply glass relative inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-fg transition-[transform,opacity] duration-200 hover:text-ink active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan;
+}
+
+@utility btn-ghost {
+  @apply btn;
+}
+
+/* Accent glass: tinted liquid with the same rim + sheen. */
+@utility btn-primary {
+  @apply btn text-white hover:text-white hover:opacity-95;
+  background:
+    radial-gradient(120% 120% at 15% -20%, rgba(255, 255, 255, 0.35), transparent 50%),
+    linear-gradient(120deg, color-mix(in oklab, var(--violet) 78%, transparent), color-mix(in oklab, var(--cyan) 70%, transparent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -10px 20px -12px rgba(0, 0, 0, 0.45),
+    0 14px 34px -14px color-mix(in oklab, var(--violet) 70%, transparent);
+}
+
+@utility todo {
+  @apply rounded-full bg-amber-400/15 px-2 py-0.5 font-mono text-xs text-amber-600;
+}
+:root[data-theme="dark"] .todo { color: #fbbf24; }
+
+/* Border-only layer: children show only inside a 1.5px ring. */
+@utility glow-ring {
+  padding: 1.5px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+/* Lighter live blur on phones. */
+@media (max-width: 767px) {
+  .glass-blur {
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
+    backdrop-filter: blur(12px) saturate(150%);
+  }
+}
+
+/* ---------- keyframes (transform / opacity only) ---------- */
+@keyframes marquee { to { transform: translate3d(-50%, 0, 0); } }
+@keyframes wheel {
+  0% { transform: translateY(0); opacity: 1; }
+  75% { transform: translateY(12px); opacity: 0; }
+  100% { transform: translateY(12px); opacity: 0; }
+}
+@keyframes drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(6%, -8%, 0) scale(1.08); }
+  100% { transform: translate3d(-5%, 5%, 0) scale(0.94); }
+}
+@keyframes caret { 50% { opacity: 0; } }
+@keyframes bob { 50% { transform: translateY(6px); } }
+
+.marquee-track { animation: marquee 32s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+.blob { animation: drift 20s ease-in-out infinite alternate; will-change: transform; }
+.caret { animation: caret 1s steps(1) infinite; }
+
+@media (max-width: 767px) {
+  .blob { animation: none; }
+  .marquee-track { animation-duration: 45s; }
+}
+
+/* custom cursor */
+html.has-cursor,
+html.has-cursor * { cursor: none !important; }
+html.has-cursor input,
+html.has-cursor textarea { cursor: text !important; }
+
+/* theme cross-fade */
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 0.45s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .marquee-track { animation: none !important; }
+}
